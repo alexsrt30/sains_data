@@ -1,0 +1,345 @@
+<title>Dashboard Online Retail II</title>
+<meta name="claude:search" content="Dashboard interaktif penjualan ritel daring Online Retail II (Des 2009 - Des 2011) dalam GBP. Pengguna memfilter periode, wilayah UK/Non-UK, dan memilih menyertakan atau tidak dua pasangan beli-batal besar, lalu membaca pola musiman, pesanan dan AOV, return rate, produk, negara ekspor, dan segmen pelanggan RFM. Mirip dashboard BI penjualan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: kepala + filter satu baris, strip KPI, lalu kisi 2 kolom berisi enam panel (pertanyaan, grafik, caption dinamis, tombol tabel). */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #191c20; --ink2: #5a626c; --grid: #e4e7eb; --line: #d9dde2;
+  --c1: #257de0; --c2: #f47230; --muted: #b5bcc4; --band: #eef1f5; --focus: #257de0; --btn: #1b6fcf;
+  --f-head: "Space Grotesk", "Segoe UI", system-ui, sans-serif; --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418; --surface: #1a1e23; --ink: #eceff3; --ink2: #a0a8b3; --grid: #2b3138; --line: #333a42;
+    --c1: #338ced; --c2: #e76624; --muted: #5b636d; --band: #20252b; --focus: #6aabf1; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418; --surface: #1a1e23; --ink: #eceff3; --ink2: #a0a8b3; --grid: #2b3138; --line: #333a42;
+  --c1: #338ced; --c2: #e76624; --muted: #5b636d; --band: #20252b; --focus: #6aabf1; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 32px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+h1, h2 { font-family: var(--f-head); margin: 0; text-wrap: balance; }
+h1 { font-size: 26px; line-height: 1.2; }
+.sub { color: var(--ink2); margin: 4px 0 0; max-width: 78ch; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.fg { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.fg > span { font-size: 12px; color: var(--ink2); letter-spacing: .04em; text-transform: uppercase; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; background: transparent; color: var(--ink); border: 0; padding: 6px 12px; cursor: pointer; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--btn); color: #fff; font-weight: 600; }
+.seg button:focus-visible, .tbtn:focus-visible, .sw input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sw { display: inline-flex; align-items: center; gap: 8px; }
+.sw input { width: 18px; height: 18px; accent-color: var(--c1); }
+.sw label { cursor: pointer; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.kpi .t { font-size: 12px; color: var(--ink2); }
+.kpi .v { font-family: var(--f-head); font-size: 26px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.kpi .s { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px 12px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.card header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.card h2 { font-size: 16px; line-height: 1.3; }
+.q { color: var(--ink2); font-size: 12px; margin: 0; }
+.tbtn { font: inherit; font-size: 12px; background: transparent; color: var(--ink2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+.tbtn[aria-pressed="true"] { background: var(--band); color: var(--ink); }
+.cap { margin: 0; font-weight: 600; min-height: 2.9em; text-wrap: pretty; }
+.chartbox { position: relative; height: 300px; }
+.tablebox { max-height: 300px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+th { color: var(--ink2); font-weight: 500; position: sticky; top: 0; background: var(--surface); }
+.note { color: var(--ink2); font-size: 12px; margin: 0; }
+.mini { display: inline-flex; gap: 4px; margin-left: 6px; }
+.mini button { font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 5px; cursor: pointer; }
+.mini button[aria-pressed="true"] { background: var(--band); font-weight: 600; }
+.foot { color: var(--ink2); font-size: 12px; display: grid; gap: 4px; }
+.err { padding: 24px; border: 1px solid var(--c2); border-radius: 8px; background: var(--surface); }
+@media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { h1 { font-size: 22px; } .kpi .v { font-size: 21px; } .chartbox { height: 270px; } }
+</style>
+
+<div class="wrap" id="app">
+  <div>
+    <h1>Dashboard penjualan Online Retail II</h1>
+    <p class="sub">Kapan, di mana, dan dari siapa pendapatan terbentuk. Untuk manajer operasi/stok, manajer komersial, dan manajer CRM. Data 1 Des 2009 sampai 9 Des 2011, dalam GBP.</p>
+  </div>
+
+  <section class="filters" aria-label="Filter">
+    <div class="fg" role="group" aria-label="Periode"><span>Periode</span>
+      <div class="seg" id="f-period"><button data-v="all" aria-pressed="true">Semua</button><button data-v="2010" aria-pressed="false">2010</button><button data-v="2011" aria-pressed="false">2011</button></div></div>
+    <div class="fg" role="group" aria-label="Wilayah"><span>Wilayah</span>
+      <div class="seg" id="f-region"><button data-v="all" aria-pressed="true">Semua</button><button data-v="uk" aria-pressed="false">UK</button><button data-v="nonuk" aria-pressed="false">Non-UK</button></div></div>
+    <div class="sw"><input type="checkbox" id="f-pairs" checked><label for="f-pairs">Sertakan 2 pasangan beli-batal besar</label></div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Indikator utama"></section>
+
+  <div class="grid" id="panels"></div>
+
+  <div class="foot">
+    <span>Sumber: UCI Machine Learning Repository, Online Retail II; dataset final Sprint 4 (1.021.348 baris). Pendapatan bruto = penjualan reguler, neto = bruto dikurangi retur, return rate = retur / bruto.</span>
+    <span>Dua pasangan beli-batal besar: faktur 541431/C541433 (Jan 2011) dan 581483/C581484 (9 Des 2011) dibatalkan 16 dan 12 menit setelah pembelian, sehingga bukan permintaan nyata. Des 2011 hanya 9 hari. Segmen pelanggan mencakup 86,88% pendapatan bruto dan tidak mengikuti filter periode.</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const EMBED = /*__DATA__*/null;
+const S = { period: "all", region: "all", pairs: true, prodSort: "bruto" };
+const NF = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+const nf = (x, d = 0) => new Intl.NumberFormat("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
+const gbp = x => Math.abs(x) >= 1e6 ? "GBP " + nf(x / 1e6, 2) + " jt" : "GBP " + nf(x / 1e3, 0) + " rb";
+const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+let D = null; const charts = {}; const view = {};
+
+const inPeriod = y => S.period === "all" || y === +S.period;
+const regOK = r => S.region === "all" || (S.region === "uk" ? r === 0 : r === 1);
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const mYear = i => +D.months[i].slice(0, 4), mNum = i => +D.months[i].slice(5);
+
+/* ---------- agregasi ---------- */
+function invoices(opts = {}) {            // opts.anyRegion, opts.pairs override
+  const I = D.inv, out = [], pairs = opts.pairs ?? S.pairs;
+  for (let k = 0; k < I.g.length; k++) {
+    if (!inPeriod(mYear(I.m[k]))) continue;
+    if (!opts.anyRegion && !regOK(I.r[k])) continue;
+    if (!pairs && I.p[k]) continue;
+    out.push(k);
+  }
+  return out;
+}
+function returnsSum(opts = {}) {
+  const pairs = opts.pairs ?? S.pairs; let s = 0;
+  for (const [m, r, p, a] of D.ret) { if (!inPeriod(mYear(m)) || (!opts.anyRegion && !regOK(r)) || (!pairs && p)) continue; s += a; }
+  return s;
+}
+function monthly(pairs, restrictPeriod = true) {
+  const n = D.months.length, g = new Array(n).fill(0), t = new Array(n).fill(0), c = new Array(n).fill(0), pairG = new Array(n).fill(0);
+  const I = D.inv;
+  for (let k = 0; k < I.g.length; k++) {
+    if (!regOK(I.r[k]) || (!pairs && I.p[k])) continue;
+    g[I.m[k]] += I.g[k]; c[I.m[k]]++;
+  }
+  for (const [m, r, p, a] of D.ret) { if (!regOK(r) || (!pairs && p)) continue; t[m] += a; }
+  return { g, t, c };
+}
+const median = a => { if (!a.length) return 0; const s = Float64Array.from(a).sort(); const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+
+/* ---------- KPI ---------- */
+function renderKPI() {
+  const idx = invoices(), gs = idx.map(k => D.inv.g[k]);
+  const bruto = gs.reduce((a, b) => a + b, 0), retur = returnsSum();
+  const rrNow = bruto ? retur / bruto * 100 : 0;
+  const other = { pairs: !S.pairs };
+  const idxO = invoices(other), brutoO = idxO.reduce((a, k) => a + D.inv.g[k], 0), returO = returnsSum(other);
+  const rrO = brutoO ? returO / brutoO * 100 : 0;
+  const all = invoices({ anyRegion: true }), allG = all.reduce((a, k) => a + D.inv.g[k], 0);
+  const nonuk = all.filter(k => D.inv.r[k] === 1).reduce((a, k) => a + D.inv.g[k], 0);
+  const tiles = [
+    ["Pendapatan bruto", gbp(bruto), "penjualan reguler"],
+    ["Pendapatan neto", gbp(bruto - retur), "bruto dikurangi retur"],
+    ["Jumlah pesanan", NF.format(idx.length), "median AOV GBP " + nf(median(gs), 2)],
+    ["Return rate", nf(rrNow, 2) + "%", (S.pairs ? "tanpa pasangan: " : "dengan pasangan: ") + nf(rrO, 2) + "% (pembanding)"],
+    ["Pangsa pasar Non-UK", nf(allG ? nonuk / allG * 100 : 0, 1) + "%", gbp(nonuk) + " dari " + gbp(allG)],
+  ];
+  document.getElementById("kpis").innerHTML = tiles.map(([t, v, s]) => `<div class="kpi"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+
+/* ---------- panel ---------- */
+const PANELS = [
+  { id: "seasonal", title: "Kapan pendapatan terbentuk?", q: "Pendapatan bruto per bulan (GBP juta); Sep-Nov disorot" },
+  { id: "orders", title: "Apa yang mendorong musim ramai?", q: "Indeks: rata-rata Jan-Agu = 100 (Des dikeluarkan)" },
+  { id: "returns", title: "Seberapa besar retur mengurangi pendapatan?", q: "Return rate bulanan: dengan dan tanpa 2 pasangan besar" },
+  { id: "products", title: "Produk mana yang menopang pendapatan?", q: "10 produk teratas (GBP ribu)", sort: true },
+  { id: "countries", title: "Negara ekspor mana yang penting?", q: "10 negara Non-UK terbesar, dengan jumlah pelanggan ber-ID" },
+  { id: "segments", title: "Siapa pelanggan bernilai tinggi?", q: "Pangsa pelanggan dan pangsa pendapatan per segmen RFM" },
+];
+function buildPanels() {
+  document.getElementById("panels").innerHTML = PANELS.map(p => `
+    <article class="card" id="card-${p.id}">
+      <header><div><h2>${p.title}</h2><p class="q">${p.q}${p.sort ? ` <span class="mini" role="group" aria-label="Urutan"><button data-sort="bruto" aria-pressed="true">Urut bruto</button><button data-sort="neto" aria-pressed="false">Urut neto</button></span>` : ""}</p></div>
+        <button class="tbtn" data-table="${p.id}" aria-pressed="false">Tabel</button></header>
+      <p class="cap" id="cap-${p.id}"></p>
+      <div class="chartbox" id="box-${p.id}"><canvas id="cv-${p.id}" role="img" aria-label="${p.title}"></canvas></div>
+      <div class="tablebox" id="tb-${p.id}" hidden></div>
+      <p class="note" id="note-${p.id}"></p>
+    </article>`).join("");
+}
+function mount(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById("cv-" + id), cfg);
+}
+function setTable(id, head, rows) {
+  view[id] = { head, rows };
+  document.getElementById("tb-" + id).innerHTML = `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+const base = () => ({
+  responsive: true, maintainAspectRatio: false, animation: false,
+  plugins: { legend: { labels: { color: cssv("--ink2"), boxWidth: 12, boxHeight: 12 } }, tooltip: { padding: 10 } },
+});
+const axis = (extra = {}) => ({ ticks: { color: cssv("--ink2") }, grid: { color: cssv("--grid") }, border: { color: cssv("--grid") }, ...extra });
+
+function pSeasonal() {
+  const m = monthly(S.pairs), months = [];
+  D.months.forEach((_, i) => { if (inPeriod(mYear(i))) months.push(i); });
+  const partial = i => D.months[i] === "2011-12";
+  const hl = i => mNum(i) >= 9 && mNum(i) <= 11;
+  const labels = months.map(i => BLN[mNum(i) - 1] + " " + D.months[i].slice(2, 4) + (partial(i) ? "*" : ""));
+  const vals = months.map(i => m.g[i] / 1e6);
+  mount("seasonal", { type: "bar", data: { labels, datasets: [{ label: "Pendapatan bruto (GBP juta)", data: vals,
+      backgroundColor: months.map(i => partial(i) ? cssv("--muted") : hl(i) ? cssv("--c1") : cssv("--muted")), borderRadius: 3, maxBarThickness: 26 }] },
+    options: { ...base(), plugins: { ...base().plugins, legend: { display: false },
+      tooltip: { callbacks: { label: c => "GBP " + nf(c.parsed.y, 3) + " juta", afterLabel: c => partial(months[c.dataIndex]) ? "Hanya 9 hari (parsial)" : "" } } },
+      scales: { x: axis({ ticks: { color: cssv("--ink2"), maxRotation: 60, autoSkip: true } }), y: axis({ beginAtZero: true, title: { display: true, text: "GBP juta", color: cssv("--ink2") } }) } } });
+  const shares = [];
+  [2010, 2011].forEach(y => { if (!inPeriod(y)) return;
+    let tot = 0, sn = 0; D.months.forEach((_, i) => { if (mYear(i) === y && mNum(i) <= 11) { tot += m.g[i]; if (mNum(i) >= 9) sn += m.g[i]; } });
+    if (tot) shares.push(`${nf(sn / tot * 100, 1)}% (${y})`); });
+  document.getElementById("cap-seasonal").textContent = `Sep-Nov menyumbang ${shares.join(" dan ")} pendapatan Jan-Nov.`;
+  document.getElementById("note-seasonal").textContent = "* Des 2011 hanya 9 hari, jangan dibandingkan dengan bulan penuh. Sumbu mulai dari 0.";
+  setTable("seasonal", ["Bulan", "Pesanan", "Bruto (GBP)"], months.map((i, k) => [labels[k], NF.format(m.c[i]), NF.format(m.g[i])]));
+}
+function pOrders() {
+  const t = { ja: { n: 0, g: 0, mo: new Set() }, sn: { n: 0, g: 0, mo: new Set() } };
+  for (const k of invoices({ pairs: false })) {
+    const mi = D.inv.m[k], y = mYear(mi), b = mNum(mi);
+    if (y < 2010 || b > 11) continue;
+    const o = b >= 9 ? t.sn : t.ja; o.n++; o.g += D.inv.g[k]; o.mo.add(mi);
+  }
+  const ok = t.ja.mo.size && t.sn.mo.size;
+  const mp = o => o.mo.size ? o.n / o.mo.size : 0, aov = o => o.n ? o.g / o.n : 0;
+  const ja = [mp(t.ja), aov(t.ja)], sn = [mp(t.sn), aov(t.sn)];
+  const idx = ok ? sn.map((v, i) => v / ja[i] * 100) : [0, 0];
+  mount("orders", { type: "bar", data: { labels: ["Pesanan per bulan", "Nilai per pesanan (AOV)"], datasets: [
+      { label: "Jan-Agu", data: [100, 100], backgroundColor: cssv("--muted"), borderRadius: 3, maxBarThickness: 70 },
+      { label: "Sep-Nov", data: idx, backgroundColor: cssv("--c1"), borderRadius: 3, maxBarThickness: 70 }] },
+    options: { ...base(), plugins: { ...base().plugins, tooltip: { callbacks: { label: c => {
+        const a = c.dataIndex === 0 ? NF.format(c.datasetIndex ? sn[0] : ja[0]) + " faktur/bulan" : "GBP " + nf(c.datasetIndex ? sn[1] : ja[1], 1);
+        return `${c.dataset.label}: indeks ${nf(c.parsed.y, 1)} (${a})`; } } } },
+      scales: { x: axis(), y: axis({ beginAtZero: true, title: { display: true, text: "Indeks (Jan-Agu = 100)", color: cssv("--ink2") } }) } } });
+  document.getElementById("cap-orders").textContent = ok
+    ? `Pesanan per bulan ${idx[0] >= 100 ? "naik" : "turun"} ${nf(Math.abs(idx[0] - 100), 1)}%; nilai per pesanan ${idx[1] >= 100 ? "naik" : "turun"} ${nf(Math.abs(idx[1] - 100), 1)}%.` : "Periode terpilih tidak memuat kedua musim.";
+  document.getElementById("note-orders").textContent = "Gabungan bulan penuh 2010-2011 sesuai filter, selalu tanpa 2 faktur pembelian pasangan besar (seperti Sprint 5); Des dikeluarkan.";
+  setTable("orders", ["Ukuran", "Jan-Agu", "Sep-Nov", "Perubahan"], ok ? [
+    ["Pesanan per bulan", NF.format(ja[0]), NF.format(sn[0]), nf(idx[0] - 100, 1) + "%"], ["AOV (GBP)", nf(ja[1], 2), nf(sn[1], 2), nf(idx[1] - 100, 1) + "%"]] : []);
+}
+function pReturns() {
+  const a = monthly(true), b = monthly(false), months = [];
+  D.months.forEach((_, i) => { if (inPeriod(mYear(i))) months.push(i); });
+  const rr = (o, i) => o.g[i] ? o.t[i] / o.g[i] * 100 : 0;
+  const labels = months.map(i => BLN[mNum(i) - 1] + " " + D.months[i].slice(2, 4) + (D.months[i] === "2011-12" ? "*" : ""));
+  const ds = (lab, o, col) => ({ label: lab, data: months.map(i => rr(o, i)), borderColor: col, backgroundColor: col, pointBackgroundColor: col, pointBorderColor: cssv("--surface"), pointRadius: 3.5, borderWidth: 2, tension: 0, borderDash: col === cssv("--c2") ? [6, 4] : [], order: col === cssv("--c1") ? 0 : 1 });
+  mount("returns", { type: "line", data: { labels, datasets: [ds("Dengan 2 pasangan besar", a, cssv("--c2")), ds("Tanpa 2 pasangan besar", b, cssv("--c1"))] },
+    options: { ...base(), plugins: { ...base().plugins, legend: { labels: { color: cssv("--ink2"), boxWidth: 12, boxHeight: 12, generateLabels: ch => Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l => ({ ...l, lineDash: [] })) } }, tooltip: { mode: "index", intersect: false, callbacks: { label: c => `${c.dataset.label}: ${nf(c.parsed.y, 2)}%` } } },
+      interaction: { mode: "index", intersect: false },
+      scales: { x: axis({ ticks: { color: cssv("--ink2"), maxRotation: 60 } }), y: axis({ beginAtZero: true, ticks: { color: cssv("--ink2"), callback: v => v + "%" } }) } } });
+  const sum = (o, f) => months.reduce((s, i) => s + o[f][i], 0);
+  const rA = sum(a, "g") ? sum(a, "t") / sum(a, "g") * 100 : 0, rB = sum(b, "g") ? sum(b, "t") / sum(b, "g") * 100 : 0;
+  const pairRet = sum(a, "t") - 0; const pairShare = pairRet ? (pairRet - (sum(b, "t"))) / pairRet * 100 : 0;
+  document.getElementById("cap-returns").textContent = `Return rate ${nf(rA, 2)}% dengan 2 pasangan besar, ${nf(rB, 2)}% tanpa; pasangan = ${nf(pairShare, 1)}% nilai retur.`;
+  document.getElementById("note-returns").textContent = "* Des 2011 parsial (9 hari). Garis oranye putus-putus = dengan 2 pasangan besar. Lonjakan Jan 2011 dan Des 2011 berasal dari dua pasangan beli-batal.";
+  setTable("returns", ["Bulan", "Dengan pasangan (%)", "Tanpa pasangan (%)"], months.map((i, k) => [labels[k], nf(rr(a, i), 2), nf(rr(b, i), 2)]));
+}
+function pProducts() {
+  const mp = new Map(), add = ([pid, y, r, g, t]) => { if (!inPeriod(y) || !regOK(r)) return; const o = mp.get(pid) || { g: 0, t: 0 }; o.g += g; o.t += t; mp.set(pid, o); };
+  D.prod.forEach(add); if (S.pairs) D.prodPair.forEach(add);
+  const arr = [...mp].map(([pid, o]) => ({ name: D.prodNames[pid], g: o.g, t: o.t, n: o.g - o.t }));
+  const byG = [...arr].sort((x, y) => y.g - x.g).slice(0, 10), byN = [...arr].sort((x, y) => y.n - x.n).slice(0, 10);
+  const top = S.prodSort === "bruto" ? byG : byN;
+  const inter = byG.filter(x => byN.includes(x)).length;
+  const keluar = x => S.prodSort === "bruto" && !byN.includes(x);
+  const lab = n => n.length > 30 ? n.slice(0, 29) + "..." : n;
+  mount("products", { type: "bar", data: { labels: top.map(x => lab(x.name) + (keluar(x) ? " *" : "")), datasets: [
+      { label: "Bruto", data: top.map(x => x.g / 1e3), backgroundColor: cssv("--muted"), borderRadius: 2, barPercentage: .9, categoryPercentage: .8 },
+      { label: "Neto (bruto - retur)", data: top.map(x => x.n / 1e3), backgroundColor: top.map(x => keluar(x) ? cssv("--c2") : cssv("--c1")), borderRadius: 2, barPercentage: .9, categoryPercentage: .8 }] },
+    options: { ...base(), indexAxis: "y", plugins: { ...base().plugins, tooltip: { callbacks: { title: c => top[c[0].dataIndex].name, label: c => `${c.dataset.label}: GBP ${nf(c.parsed.x, 1)} rb` } } },
+      scales: { x: axis({ beginAtZero: true, title: { display: true, text: "GBP ribu", color: cssv("--ink2") } }), y: axis({ ticks: { color: cssv("--ink2"), font: { size: 11 } }, grid: { display: false } }) } } });
+  document.getElementById("cap-products").textContent = `${inter} dari 10 produk teratas menurut bruto tetap di 10 teratas menurut neto.`;
+  const PA = D.meta && D.meta.pareto;
+  document.getElementById("note-products").textContent = "Produk dengan neto jauh di bawah bruto adalah pembelian besar yang dibatalkan (pasangan beli-batal)." + (top.some(keluar) ? " Oranye dan tanda * = produk yang keluar dari 10 teratas neto." : "") +
+    (PA ? ` Seluruh periode (tidak mengikuti filter): ${NF.format(PA.n80)} dari ${NF.format(PA.n)} produk (${nf(PA.pct80, 1)}%) menopang 80% pendapatan neto; 10 produk teratas = ${nf(PA.top10, 1)}% (basis bruto: ${NF.format(PA.n80b)} produk, ${nf(PA.pct80b, 1)}%; 10 teratas ${nf(PA.top10b, 1)}%).` : "");
+  setTable("products", ["Produk", "Bruto (GBP)", "Retur (GBP)", "Neto (GBP)"], top.map(x => [x.name, NF.format(x.g), NF.format(x.t), NF.format(x.n)]));
+}
+function pCountries() {
+  const box = document.getElementById("box-countries");
+  if (S.region === "uk") {
+    if (charts.countries) { charts.countries.destroy(); charts.countries = null; }
+    document.getElementById("cap-countries").textContent = "Panel ini hanya mencakup pasar Non-UK.";
+    document.getElementById("note-countries").textContent = "Pilih wilayah Semua atau Non-UK untuk melihat negara.";
+    setTable("countries", ["Negara"], []); return;
+  }
+  const mp = new Map();
+  D.ctry.forEach(([c, y, g, n]) => { if (!inPeriod(y)) return; const o = mp.get(c) || { g: 0, n: 0 }; o.g += g; o.n += n; mp.set(c, o); });
+  const all = [...mp].map(([c, o]) => ({ c, g: o.g, n: o.n, cust: D.ctryCust[c] || 0, frag: !!(D.ctryFrag && D.ctryFrag[c]), top1: D.ctryTop1 ? D.ctryTop1[c] : 0 })).sort((a, b) => b.g - a.g);
+  const tot = D.nonukTot.reduce((s, [y, g]) => s + (inPeriod(y) ? g : 0), 0), top = all.slice(0, 10);
+  mount("countries", { type: "bar", data: { labels: top.map(x => x.c), datasets: [{ label: "Pendapatan bruto (GBP ribu)", data: top.map(x => x.g / 1e3),
+        backgroundColor: top.map(x => x.frag ? cssv("--c2") : cssv("--c1")), borderRadius: 2, maxBarThickness: 22 }] },
+    options: { ...base(), indexAxis: "y", plugins: { ...base().plugins, legend: { display: false }, tooltip: { callbacks: { label: c => `GBP ${nf(c.parsed.x, 0)} rb`, afterLabel: c => `${top[c.dataIndex].cust} pelanggan ber-ID, ${NF.format(top[c.dataIndex].n)} pesanan` + (top[c.dataIndex].frag ? ` | rapuh (pelanggan teratas ${nf(top[c.dataIndex].top1, 0)}%)` : "") } } },
+      scales: { x: axis({ beginAtZero: true, title: { display: true, text: "GBP ribu", color: cssv("--ink2") } }),
+                y: axis({ grid: { display: false }, ticks: { color: cssv("--ink2"), callback(v) { const x = top[v]; return x ? `${x.c} (${x.cust})${x.frag ? " *" : ""}` : v; } } }) } } });
+  const t0 = top[0];
+  document.getElementById("cap-countries").textContent = t0 ? `${t0.c}: ${nf(t0.g / tot * 100, 1)}% pendapatan Non-UK dari ${t0.cust} pelanggan ber-ID.` : "";
+  document.getElementById("note-countries").textContent = `Angka dalam kurung = pelanggan ber-ID (seluruh periode). Oranye dan tanda * = rapuh: 5 pelanggan ber-ID atau kurang, atau satu pelanggan memberi 50% pendapatan negara atau lebih (${top.filter(x => x.frag).length} dari ${top.length} pasar ditampilkan). Tidak mengikuti filter wilayah UK.`;
+  setTable("countries", ["Negara", "Bruto (GBP)", "Pesanan", "Pelanggan ber-ID", "Rapuh"], top.map(x => [x.c, NF.format(x.g), NF.format(x.n), x.cust, x.frag ? "Ya" : "Tidak"]));
+}
+function pSegments() {
+  const mp = new Map();
+  D.seg.forEach(([s, r, p, n, v]) => { if (!regOK(r) || (!S.pairs && p)) return; const o = mp.get(s) || { n: 0, v: 0 }; o.n += n; o.v += v; mp.set(s, o); });
+  const tn = [...mp.values()].reduce((a, o) => a + o.n, 0), tv = [...mp.values()].reduce((a, o) => a + o.v, 0);
+  const arr = [...mp].map(([s, o]) => ({ s, n: o.n, v: o.v, pn: o.n / tn * 100, pv: o.v / tv * 100 })).sort((a, b) => b.pv - a.pv);
+  mount("segments", { type: "bar", data: { labels: arr.map(x => x.s === "At Risk" ? "At Risk *" : x.s), datasets: [
+      { label: "% pelanggan", data: arr.map(x => x.pn), backgroundColor: cssv("--muted"), borderRadius: 2, barPercentage: .9, categoryPercentage: .8 },
+      { label: "% pendapatan ber-ID", data: arr.map(x => x.pv), backgroundColor: arr.map(x => x.s === "At Risk" ? cssv("--c2") : cssv("--c1")), borderRadius: 2, barPercentage: .9, categoryPercentage: .8 }] },
+    options: { ...base(), indexAxis: "y", plugins: { ...base().plugins, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${nf(c.parsed.x, 1)}%`, afterLabel: c => c.datasetIndex === 0 ? NF.format(arr[c.dataIndex].n) + " pelanggan" : "GBP " + NF.format(arr[c.dataIndex].v) } } },
+      scales: { x: axis({ beginAtZero: true, ticks: { color: cssv("--ink2"), callback: v => v + "%" } }), y: axis({ grid: { display: false } }) } } });
+  const c = arr.find(x => x.s === "Champions");
+  document.getElementById("cap-segments").textContent = c ? `Champions: ${nf(c.pn, 1)}% pelanggan menghasilkan ${nf(c.pv, 1)}% pendapatan.` : "";
+  document.getElementById("note-segments").textContent = "Segmen RFM per 10 Des 2011; hanya pelanggan ber-ID (86,88% pendapatan). Oranye dan tanda * = At Risk: nilai historis yang terancam hilang. Tidak mengikuti filter periode.";
+  setTable("segments", ["Segmen", "Pelanggan", "% pelanggan", "Monetary (GBP)", "% pendapatan"], arr.map(x => [x.s, NF.format(x.n), nf(x.pn, 1) + "%", NF.format(x.v), nf(x.pv, 1) + "%"]));
+}
+function renderAll() { renderKPI(); pSeasonal(); pOrders(); pReturns(); pProducts(); pCountries(); pSegments(); applyTableViews(); }
+
+/* ---------- tabel / kontrol ---------- */
+const showTable = {};
+function applyTableViews() {
+  PANELS.forEach(p => {
+    const on = !!showTable[p.id];
+    document.getElementById("box-" + p.id).hidden = on; document.getElementById("tb-" + p.id).hidden = !on;
+    const b = document.querySelector(`[data-table="${p.id}"]`); b.setAttribute("aria-pressed", on); b.textContent = on ? "Grafik" : "Tabel";
+  });
+}
+function wire() {
+  const seg = (id, key) => document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; S[key] = b.dataset.v;
+    document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute("aria-pressed", x === b)); renderAll(); });
+  seg("f-period", "period"); seg("f-region", "region");
+  document.getElementById("f-pairs").addEventListener("change", e => { S.pairs = e.target.checked; renderAll(); });
+  document.getElementById("panels").addEventListener("click", e => {
+    const t = e.target.closest("[data-table]"); if (t) { showTable[t.dataset.table] = !showTable[t.dataset.table]; applyTableViews(); return; }
+    const s = e.target.closest("[data-sort]"); if (s) { S.prodSort = s.dataset.sort;
+      document.querySelectorAll("[data-sort]").forEach(x => x.setAttribute("aria-pressed", x === s)); pProducts(); applyTableViews(); }
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+  new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
+async function start() {
+  try {
+    D = EMBED || await (await fetch("dashboard_data.json")).json();
+  } catch (e) {
+    document.getElementById("app").insertAdjacentHTML("beforeend", '<div class="err">Data dashboard tidak dapat dimuat. Pastikan dashboard_data.json berada di folder yang sama dengan halaman ini.</div>'); return;
+  }
+  Chart.defaults.font.family = cssv("--f-body"); Chart.defaults.font.size = 12;
+  try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* lanjut tanpa menunggu font */ }
+  buildPanels(); wire(); renderAll();
+  try { if (document.fonts) document.fonts.addEventListener("loadingdone", renderAll); } catch (e) { /* abaikan */ }
+}
+start();
+</script>
